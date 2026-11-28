@@ -1,6 +1,6 @@
 # Epicgoods Scratch Card
 
-A Vue 3 scratch-card demo. Choose either launch method below; Docker is not
+A Vue 3 scratch-card demo. For epicgoods job interview. Choose either launch method below; Docker is not
 required if you use the local Node.js option.
 
 ## Option 1: Launch with Docker
@@ -54,3 +54,6 @@ npm run preview
 
 Open the local URL printed by Vite (usually <http://localhost:5173>). Stop the
 server with `Ctrl+C`.
+
+---
+PS: if you use the app on mobile when winning prize phone vibrates
