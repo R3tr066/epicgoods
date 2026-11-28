@@ -1,1 +1,15 @@
 @import "tailwindcss";
+
+@theme {
+    --color-epic-pink: #f5005e;
+    --color-epic-pink-dark: #df0053;
+    --color-epic-pink-soft: #fff1f6;
+    --color-epic-pink-pale: #fff8fb;
+    --color-epic-ink: #101828;
+    --color-epic-muted: #667085;
+    --color-epic-line: #e5e7ec;
+    --color-epic-green: #08a66c;
+    --color-epic-orange: #ff9d00;
+
+    --shadow-epic: 0 14px 36px rgba(16, 24, 40, 0.08);
+}
