@@ -1,13 +1,6 @@
 services:
-  vite:
-    container_name: epicgoods-web
-    image: node:26-alpine
-    working_dir: /app
-    volumes:
-      - .:/app
+  web:
+    build:
+      context: ./app
     ports:
-      - "5173:5173"
-    environment:
-      - CHOKIDAR_USEPOLLING=true
-      - CHOKIDAR_INTERVAL=100
-    stdin_open: true
+      - "${APP_PORT:-5173}:5173"

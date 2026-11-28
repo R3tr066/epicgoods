@@ -26,6 +26,16 @@ export function validatePrizes(prizes: PrizeItem[]): string | null {
     if (prizes.length === 0) {
         return 'Pridaj aspoň jednu výhru.'
     }
+
+    for (const prize of prizes) {
+        if (typeof prize.probability !== 'number' || !Number.isFinite(prize.probability)) {
+            return 'Pravdepodobnosť musí byť konečné číslo.'
+        }
+        if (prize.probability < 0 || prize.probability > 100) {
+            return 'Pravdepodobnosť musí byť medzi 0 a 100 %.'
+        }
+    }
+
     const total = getTotalWinProbability(prizes)
     if (total > 100) {
         return `Súčet pravdepodobností je ${total} %. Maximum je 100 %.`
@@ -38,9 +48,6 @@ export function validatePrizes(prizes: PrizeItem[]): string | null {
         }
         if (!prize.emoji) {
             return 'Každá výhra musí mať priradené emoji.'
-        }
-        if (prize.probability < 0) {
-            return 'Pravdepodobnosť nemôže byť záporná.'
         }
         if (usedEmojis.has(prize.emoji)) {
             return `Emoji ${prize.emoji} je použité viackrát. Každá výhra musí mať unikátne emoji.`

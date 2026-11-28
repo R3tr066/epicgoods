@@ -173,12 +173,12 @@ export default defineComponent({
         </div>
       </div>
 
-      <div class="flex items-center justify-between rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-sm">
+      <div class="flex items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-sm">
         <div class="flex items-center gap-2.5 text-slate-600">
           <span class="text-lg">🎲</span>
           <span>Nevyhrávaš nič <span class="text-xs text-slate-400">(automaticky dopočítané)</span></span>
         </div>
-        <span class="font-semibold text-slate-700">{{ lossProbability }} %</span>
+        <span class="shrink-0 whitespace-nowrap font-semibold text-slate-700">{{ lossProbability }} %</span>
       </div>
     </div>
 
@@ -193,7 +193,7 @@ export default defineComponent({
       </button>
 
       <div class="flex items-center gap-3 text-xs text-slate-500">
-        <span>Šanca na výhru: <strong class="text-slate-800">{{ totalWinProbability }} %</strong></span>
+        <span>Šanca na výhru: <strong class=" whitespace-nowrap text-slate-800">{{ totalWinProbability }} %</strong></span>
         <div class="h-2 w-28 overflow-hidden rounded-full bg-slate-200">
           <div
               class="h-full transition-all duration-300"

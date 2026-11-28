@@ -31,6 +31,7 @@ export default defineComponent({
       copied: false,
       isMuted: false,
       roundKey: 0,
+      previouslyFocused: null as HTMLElement | null,
       audio: new ScratchAudioController(),
     }
   },
@@ -43,17 +44,72 @@ export default defineComponent({
     },
   },
 
+  mounted() {
+    if (document.activeElement instanceof HTMLElement) {
+      this.previouslyFocused = document.activeElement
+    }
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', this.handleKeydown)
+    this.$nextTick(() => {
+      const closeButton = this.$refs.closeButtonRef as HTMLButtonElement | undefined
+      closeButton?.focus()
+    })
+  },
+
   beforeUnmount() {
-    this.audio.stopScratch()
+    document.body.style.overflow = ''
+    window.removeEventListener('keydown', this.handleKeydown)
+    this.audio.dispose()
+    if (this.previouslyFocused?.isConnected) {
+      this.previouslyFocused.focus()
+    }
   },
 
   methods: {
+    handleKeydown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        this.$emit('close')
+        return
+      }
+
+      if (e.key !== 'Tab') return
+
+      const dialog = this.$refs.dialogRef as HTMLDivElement | undefined
+      if (!dialog) return
+
+      const focusableElements = dialog.querySelectorAll<HTMLElement>(
+          'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+      )
+      const first = focusableElements[0]
+      const last = focusableElements[focusableElements.length - 1]
+
+      if (!first || !last) {
+        e.preventDefault()
+        dialog.focus()
+      } else if (document.activeElement === dialog) {
+        e.preventDefault()
+        const nextFocus = e.shiftKey ? last : first
+        nextFocus.focus()
+      } else if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      } else if (!dialog.contains(document.activeElement)) {
+        e.preventDefault()
+        const nextFocus = e.shiftKey ? last : first
+        nextFocus.focus()
+      }
+    },
+
     handleRevealed() {
       if (this.isRevealed) return
       this.isRevealed = true
 
       if (this.drawResult.isWin) {
         this.audio.playWinSound()
+        navigator.vibrate?.([80, 40, 120])
         confetti({
           particleCount: 75,
           spread: 65,
@@ -92,9 +148,13 @@ export default defineComponent({
       @click.self="$emit('close')"
   >
     <div
+        ref="dialogRef"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="scratch-modal-title"
+        tabindex="-1"
         class="relative w-full max-w-md overflow-hidden rounded-3xl border border-epic-line bg-white shadow-epic"
     >
-      <!-- Horný banner v štýle epicgoods.dev -->
       <div class="bg-epic-pink-soft px-6 pt-5 pb-4 text-center">
         <div class="flex items-center justify-between">
           <span class="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-epic-pink shadow-2xs">
@@ -102,7 +162,6 @@ export default defineComponent({
           </span>
 
           <div class="flex items-center gap-1.5">
-            <!-- Mute / Unmute -->
             <button
                 type="button"
                 :title="isMuted ? 'Zapnúť zvuk' : 'Stlmiť zvuk'"
@@ -112,8 +171,8 @@ export default defineComponent({
               <span class="text-sm">{{ isMuted ? '🔇' : '🔊' }}</span>
             </button>
 
-            <!-- Zavrieť modal -->
             <button
+                ref="closeButtonRef"
                 type="button"
                 title="Zavrieť"
                 class="flex h-8 w-8 items-center justify-center rounded-full bg-white text-epic-muted transition hover:text-epic-ink"
@@ -124,7 +183,7 @@ export default defineComponent({
           </div>
         </div>
 
-        <h2 class="mt-3 text-xl font-extrabold tracking-tight text-epic-ink sm:text-2xl">
+        <h2 id="scratch-modal-title" class="mt-3 text-xl font-extrabold tracking-tight text-epic-ink sm:text-2xl">
           Ďakujeme za objednávku nad 50 €!
         </h2>
         <p class="mt-1 text-sm text-epic-muted">
@@ -132,7 +191,6 @@ export default defineComponent({
         </p>
       </div>
 
-      <!-- Stieracia plocha -->
       <div class="p-6">
         <ScratchCardCanvas
             :key="roundKey"
@@ -150,7 +208,6 @@ export default defineComponent({
           </div>
         </ScratchCardCanvas>
 
-        <!-- Vyhodnotenie po zotretí -->
         <div v-if="isRevealed" class="mt-5 text-center">
           <div
               v-if="drawResult.isWin && drawResult.prize"
@@ -189,7 +246,6 @@ export default defineComponent({
             </p>
           </div>
 
-          <!-- Demo ovládanie pre hodnotiteľa -->
           <div class="mt-4 flex gap-2">
             <button
                 type="button"
@@ -208,7 +264,6 @@ export default defineComponent({
           </div>
         </div>
 
-        <!-- Legenda možných výhier (kým žreb ešte nie je zotretý) -->
         <div v-else class="mt-5">
           <p class="mb-2 text-center text-xs font-medium text-epic-muted">
             Čo môžeš vyhrať (3× rovnaký symbol):

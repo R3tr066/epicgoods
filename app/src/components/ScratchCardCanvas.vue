@@ -1,5 +1,15 @@
 <script lang="ts">
-import { defineComponent } from 'vue'
+import {defineComponent} from 'vue'
+
+interface Particle {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  size: number
+  alpha: number
+  color: string
+}
 
 export default defineComponent({
   name: 'ScratchCardCanvas',
@@ -12,19 +22,33 @@ export default defineComponent({
       isDrawing: false,
       lastPoint: null as { x: number; y: number } | null,
       strokeCount: 0,
+      particles: [] as Particle[],
+      animFrameId: null as number | null,
       coinCursor: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23ff9d00' stroke='%23ffffff' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23fff8fb' stroke-width='1.5' stroke-dasharray='3 2'/%3E%3Ctext x='16' y='21' font-size='14' font-family='sans-serif' font-weight='bold' fill='%23ffffff' text-anchor='middle'%3E€%3C/text%3E%3C/svg%3E") 16 16, pointer`,
     }
   },
 
   mounted() {
-    this.setupCanvas()
+    this.setupCanvases()
+    window.addEventListener('resize', this.handleResize)
   },
 
   beforeUnmount() {
     this.isDrawing = false
+    window.removeEventListener('resize', this.handleResize)
+    if (this.animFrameId !== null) {
+      cancelAnimationFrame(this.animFrameId)
+    }
   },
 
   methods: {
+    handleResize() {
+      if (this.isRevealed) return
+      this.lastPoint = null
+      this.particles = []
+      this.setupCanvases(true)
+    },
+
     drawFoilCover(ctx: CanvasRenderingContext2D, width: number, height: number) {
       ctx.globalCompositeOperation = 'source-over'
 
@@ -52,22 +76,110 @@ export default defineComponent({
       ctx.fillText('✨ Zotri žreb prstom alebo myšou ✨', width / 2, height / 2)
     },
 
-    setupCanvas() {
+    setupCanvases(preserveScratch = false) {
       const canvas = this.$refs.canvasRef as HTMLCanvasElement | undefined
+      const fxCanvas = this.$refs.fxCanvasRef as HTMLCanvasElement | undefined
       const container = this.$refs.containerRef as HTMLDivElement | undefined
-      if (!canvas || !container) return
+      if (!canvas || !fxCanvas || !container) return
 
       const rect = container.getBoundingClientRect()
+      if (rect.width === 0 || rect.height === 0) return
+
       const dpr = window.devicePixelRatio || 1
+      let previousCanvas: HTMLCanvasElement | null = null
+
+      if (preserveScratch && canvas.width > 0 && canvas.height > 0) {
+        previousCanvas = document.createElement('canvas')
+        previousCanvas.width = canvas.width
+        previousCanvas.height = canvas.height
+        const previousContext = previousCanvas.getContext('2d')
+        if (previousContext) {
+          previousContext.drawImage(canvas, 0, 0)
+        } else {
+          previousCanvas = null
+        }
+      }
 
       canvas.width = rect.width * dpr
       canvas.height = rect.height * dpr
+      fxCanvas.width = rect.width * dpr
+      fxCanvas.height = rect.height * dpr
 
-      const ctx = canvas.getContext('2d', { willReadFrequently: true })
-      if (!ctx) return
+      const ctx = canvas.getContext('2d', {willReadFrequently: true})
+      const fxCtx = fxCanvas.getContext('2d')
+      if (!ctx || !fxCtx) return
 
-      ctx.scale(dpr, dpr)
-      this.drawFoilCover(ctx, rect.width, rect.height)
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+      if (previousCanvas) {
+        ctx.drawImage(previousCanvas, 0, 0, rect.width, rect.height)
+      } else {
+        this.drawFoilCover(ctx, rect.width, rect.height)
+      }
+    },
+
+    spawnParticles(x: number, y: number) {
+      const colors = ['#f5005e', '#ff9d00', '#ffd1e3', '#ffffff']
+      for (let i = 0; i < 3; i++) {
+        const angle = Math.random() * Math.PI * 2
+        const speed = 1 + Math.random() * 2.5
+        this.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.8,
+          size: 2 + Math.random() * 2.5,
+          alpha: 1,
+          color: colors[Math.floor(Math.random() * colors.length)]!,
+        })
+      }
+
+      if (this.animFrameId === null) {
+        this.animateParticles()
+      }
+    },
+
+    animateParticles() {
+      const fxCanvas = this.$refs.fxCanvasRef as HTMLCanvasElement | undefined
+      const container = this.$refs.containerRef as HTMLDivElement | undefined
+      if (!fxCanvas || !container) {
+        this.animFrameId = null
+        return
+      }
+
+      const fxCtx = fxCanvas.getContext('2d')
+      if (!fxCtx) return
+
+      const rect = container.getBoundingClientRect()
+      fxCtx.clearRect(0, 0, rect.width, rect.height)
+
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const p = this.particles[i]!
+        p.x += p.vx
+        p.y += p.vy
+        p.vy += 0.12 // jemná gravitácia
+        p.alpha -= 0.045
+
+        if (p.alpha <= 0) {
+          this.particles.splice(i, 1)
+          continue
+        }
+
+        fxCtx.globalAlpha = p.alpha
+        fxCtx.fillStyle = p.color
+        fxCtx.beginPath()
+        fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2)
+        fxCtx.fill()
+      }
+
+      fxCtx.globalAlpha = 1
+
+      if (this.particles.length > 0) {
+        this.animFrameId = requestAnimationFrame(this.animateParticles)
+      } else {
+        this.animFrameId = null
+      }
     },
 
     getRelativeCoords(e: PointerEvent): { x: number; y: number } | null {
@@ -83,7 +195,7 @@ export default defineComponent({
     scratchTo(point: { x: number; y: number }) {
       const canvas = this.$refs.canvasRef as HTMLCanvasElement | undefined
       if (!canvas || this.isRevealed) return
-      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      const ctx = canvas.getContext('2d', {willReadFrequently: true})
       if (!ctx) return
 
       ctx.globalCompositeOperation = 'destination-out'
@@ -101,6 +213,7 @@ export default defineComponent({
       ctx.stroke()
 
       this.lastPoint = point
+      this.spawnParticles(point.x, point.y)
       this.$emit('scratch-move')
 
       this.strokeCount++
@@ -112,10 +225,10 @@ export default defineComponent({
     checkRevealProgress() {
       const canvas = this.$refs.canvasRef as HTMLCanvasElement | undefined
       if (!canvas || this.isRevealed) return
-      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      const ctx = canvas.getContext('2d', {willReadFrequently: true})
       if (!ctx) return
 
-      const { width, height } = canvas
+      const {width, height} = canvas
       const startX = Math.floor(width * 0.15)
       const startY = Math.floor(height * 0.2)
       const sampleW = Math.floor(width * 0.7)
@@ -186,7 +299,7 @@ export default defineComponent({
       class="relative h-40 w-full select-none overflow-hidden rounded-2xl border-2 border-epic-line bg-epic-pink-pale sm:h-44"
   >
     <div class="flex h-full w-full items-center justify-around px-4">
-      <slot />
+      <slot/>
     </div>
 
     <canvas
@@ -198,6 +311,11 @@ export default defineComponent({
         @pointermove="onPointerMove"
         @pointerup="onPointerUp"
         @pointercancel="onPointerUp"
+    />
+
+    <canvas
+        ref="fxCanvasRef"
+        class="pointer-events-none absolute inset-0 h-full w-full"
     />
   </div>
 </template>

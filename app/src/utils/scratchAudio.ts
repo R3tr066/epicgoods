@@ -1,6 +1,8 @@
 export class ScratchAudioController {
     private audioCtx: AudioContext | null = null
     private scratchGain: GainNode | null = null
+    private scratchSource: AudioBufferSourceNode | null = null
+    private scratchFilter: BiquadFilterNode | null = null
     private isScratchInitialized = false
     private stopTimeout: number | null = null
     public isMuted = false
@@ -34,11 +36,13 @@ export class ScratchAudioController {
         const whiteNoise = ctx.createBufferSource()
         whiteNoise.buffer = noiseBuffer
         whiteNoise.loop = true
+        this.scratchSource = whiteNoise
 
         const filter = ctx.createBiquadFilter()
         filter.type = 'bandpass'
         filter.frequency.value = 1800
         filter.Q.value = 1.4
+        this.scratchFilter = filter
 
         this.scratchGain = ctx.createGain()
         this.scratchGain.gain.value = 0
@@ -62,6 +66,7 @@ export class ScratchAudioController {
             window.clearTimeout(this.stopTimeout)
         }
         this.stopTimeout = window.setTimeout(() => {
+            this.stopTimeout = null
             this.stopScratch()
         }, 90)
     }
@@ -70,6 +75,36 @@ export class ScratchAudioController {
         if (this.audioCtx && this.scratchGain) {
             this.scratchGain.gain.setTargetAtTime(0, this.audioCtx.currentTime, 0.02)
         }
+    }
+
+    dispose() {
+        if (this.stopTimeout !== null) {
+            window.clearTimeout(this.stopTimeout)
+            this.stopTimeout = null
+        }
+
+        this.stopScratch()
+
+        if (this.scratchSource) {
+            try {
+                this.scratchSource.stop()
+            } catch {
+                // The source may already have been stopped.
+            }
+            this.scratchSource.disconnect()
+            this.scratchSource = null
+        }
+
+        this.scratchFilter?.disconnect()
+        this.scratchFilter = null
+        this.scratchGain?.disconnect()
+        this.scratchGain = null
+        this.isScratchInitialized = false
+
+        if (this.audioCtx && this.audioCtx.state !== 'closed') {
+            void this.audioCtx.close()
+        }
+        this.audioCtx = null
     }
 
     playWinSound() {
