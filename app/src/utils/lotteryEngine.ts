@@ -8,12 +8,16 @@ export const AVAILABLE_EMOJIS = [
 
 const FALLBACK_LOSS_EMOJIS = ['🍀', '⭐', '🎲', '🔔', '⚡', '🍉']
 
+export function generateId(): string {
+    return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+}
+
 export function createDefaultPrizes(): PrizeItem[] {
     return [
-        { id: crypto.randomUUID(), label: 'Zľava 1 €', emoji: '🍋', probability: 25 },
-        { id: crypto.randomUUID(), label: 'Zľava 3 €', emoji: '🍒', probability: 15 },
-        { id: crypto.randomUUID(), label: 'Zľava 7 €', emoji: '💎', probability: 5 },
-        { id: crypto.randomUUID(), label: 'Darček zadarmo', emoji: '🎁', probability: 10 },
+        { id: generateId(), label: 'Zľava 1 €', emoji: '🍋', probability: 25 },
+        { id: generateId(), label: 'Zľava 3 €', emoji: '🍒', probability: 15 },
+        { id: generateId(), label: 'Zľava 7 €', emoji: '💎', probability: 5 },
+        { id: generateId(), label: 'Darček zadarmo', emoji: '🎁', probability: 10 },
     ]
 }
 

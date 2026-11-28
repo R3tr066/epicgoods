@@ -1,7 +1,7 @@
 <script lang="ts">
 import { defineComponent, type PropType } from 'vue'
 import type { PrizeItem } from '@/types/lottery'
-import { AVAILABLE_EMOJIS } from '@/utils/lotteryEngine'
+import { AVAILABLE_EMOJIS, generateId } from '@/utils/lotteryEngine'
 
 export default defineComponent({
   name: 'PrizeConfigurator',
@@ -45,7 +45,7 @@ export default defineComponent({
       const updated: PrizeItem[] = [
         ...this.prizes,
         {
-          id: crypto.randomUUID(),
+          id: generateId(),
           label: '',
           emoji: nextEmoji,
           probability: 5,
